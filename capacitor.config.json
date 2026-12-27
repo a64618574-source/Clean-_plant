@@ -1,0 +1,11 @@
+{
+  "appId": "com.cleanplanet.game",
+  "appName": "نظّف الكوكب",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
