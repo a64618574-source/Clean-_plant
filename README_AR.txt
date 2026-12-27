@@ -7,7 +7,15 @@
 3) package.json              -> تعريف حزم Capacitor
 4) .github/workflows/build-apk.yml -> ملف بناء تلقائي للـ APK على السحابة مجاناً عبر GitHub Actions
 
-بعد رفع ملفات المشروع:
-1. افتح تبويب Actions في GitHub.
-2. اختر Build Android APK ثم Run workflow.
-3. بعد انتهاء البناء، نزّل artifact باسم clean-the-planet-apk.
+أسهل طريقة لاستخراج APK مجاناً بدون تثبيت Android Studio:
+1. أنشئ مستودعاً (Repository) جديداً على GitHub.
+2. ارفع جميع ملفات هذا المجلد (بما فيها مجلد .github المخفي).
+3. ادخل إلى تبويب Actions في GitHub -> Build Android APK -> Run workflow.
+4. بعد دقيقتين ستجد ملف clean-the-planet-apk جاهزاً للتحميل وتثبيته على هاتفك!
+
+الطريقة المحلية (باستخدام Android Studio على الكمبيوتر):
+1. npm install
+2. npx cap add android
+3. npx cap sync android
+4. npx cap open android
+5. Build -> Build Bundle(s) / APK(s) -> Build APK(s)

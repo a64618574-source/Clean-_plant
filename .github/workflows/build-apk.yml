@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
 
 jobs:
   build:
@@ -23,18 +23,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Extract Clean Planet project
-        run: |
-          test -f clean_planet_apk_kit.zip || { echo "Missing clean_planet_apk_kit.zip"; exit 1; }
-          unzip -o clean_planet_apk_kit.zip -d .
-          rm -f clean_planet_apk_kit.zip
-
       - name: Install dependencies
         run: npm install
 
       - name: Add and sync Android platform
         run: |
-          if [ ! -d android ]; then npx cap add android; fi
+          if [ ! -d "android" ]; then npx cap add android; fi
           npx cap sync android
 
       - name: Build Debug APK

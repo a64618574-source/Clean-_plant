@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>نظّف الكوكب! - النسخة الكاملة</title>
+<style>
+  :root {
+    --bg-1: #060919;
+    --bg-2: #0f1733;
+    --panel: rgba(15, 23, 42, 0.88);
+    --panel-border: rgba(148, 163, 184, 0.22);
+    --accent: #38bdf8;
+    --accent-2: #34d399;
+    --gold: #fbbf24;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --danger: #fb7185;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #16244f 0%, var(--bg-2) 50%, var(--bg-1) 100%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    touch-action: none;
+  }
+
+  .app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Top HUD */
+  .hud {
+    position: relative;
+    z-index: 10;
+    padding: 10px 12px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(10px);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    white-space: nowrap;
+  }
+
+  .pill-gold { color: var(--gold); }
+  .pill-planet { color: #e2e8f0; font-size: 12px; }
+  .pill-timer { color: #fde68a; font-variant-numeric: tabular-nums; }
+  .pill-timer.urgent {
+    background: rgba(185, 28, 28, 0.9);
+    border-color: rgba(251, 113, 133, 0.8);
+    color: #fff;
+    animation: pulse 0.6s infinite alternate;
+  }
+
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+  }
+
+  .pill-btn {
+    cursor: pointer;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    transition: transform 0.12s ease, background 0.15s ease;
+    font-family: inherit;
+  }
+  .pill-btn:active { transform: scale(0.93); }
+  .pill-btn:hover { background: rgba(30, 41, 59, 0.95); }
+
+  .progress-wrap {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(10px);
+    border-radius: 14px;
+    padding: 7px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-width: 560px;
+    width: 100%;
+    margin: 0 auto;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  .progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 700;
+    gap: 8px;
+  }
+
+  .progress-pct {
+    color: var(--accent-2);
+    font-size: 13.5px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 9px;
+    background: rgba(15, 23, 42, 0.95);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.15);
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8 0%, #34d399 55%, #a3e635 100%);
+    border-radius: 999px;
+    transition: width 0.15s ease;
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+  }
+
+  .mini-bars {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: #cbd5e1;
+    font-weight: 700;
+  }
+
+  .civ-tag {
+    color: #a7f3d0;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  /* Badges */
+  .badge-stack {
+    position: absolute;
+    top: 118px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .float-badge {
+    opacity: 0;
+    transform: scale(0.86);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 12px;
+    color: #fff;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .float-badge.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .badge-combo { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+  .badge-fever { background: linear-gradient(135deg, #eab308, #ec4899); }
+  .badge-storm { background: linear-gradient(135deg, #b91c1c, #ea580c); }
+
+  /* Canvas stage */
+  .stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 220px;
+    width: 100%;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* Floating Action Buttons (Tank Dump & Tornado Skill) */
+  .action-rail {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 15;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+    gap: 10px;
+  }
+
+  .action-btn {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 96px;
+    padding: 8px 12px;
+    border-radius: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(10px);
+    color: var(--text);
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 11.5px;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .action-btn:active:not(:disabled) { transform: scale(0.94); }
+  .action-btn:disabled { opacity: 0.68; cursor: not-allowed; }
+
+  .action-btn .ab-icon { font-size: 18px; line-height: 1.1; }
+  .action-btn .ab-bar {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  .action-btn .ab-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.14s ease;
+  }
+
+  .btn-tank.full {
+    background: linear-gradient(135deg, rgba(217, 119, 6, 0.92), rgba(234, 88, 12, 0.92));
+    border-color: #fde047;
+    box-shadow: 0 0 22px rgba(251, 191, 36, 0.55);
+    animation: pulse 0.55s infinite alternate;
+  }
+  .btn-tank .ab-fill { background: linear-gradient(90deg, #38bdf8, #fbbf24); }
+
+  .btn-skill.ready {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(168, 85, 247, 0.92));
+    border-color: #67e8f9;
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.55);
+    animation: pulse 0.65s infinite alternate;
+  }
+  .btn-skill .ab-fill { background: linear-gradient(90deg, #38bdf8, #c084fc); }
+
+  .hint {
+    position: absolute;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+    white-space: nowrap;
+  }
+  .hint.hidden { opacity: 0; }
+
+  /* Bottom upgrade bar */
+  .shop {
+    position: relative;
+    z-index: 10;
+    background: rgba(10, 16, 34, 0.94);
+    border-top: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 520px) {
+    .shop-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+  }
+
+  .up-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 8px 9px;
+    border-radius: 13px;
+    background: rgba(30, 41, 59, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: var(--text);
+    cursor: pointer;
+    text-align: right;
+    font-family: inherit;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+  }
+  .up-btn:active:not(:disabled) { transform: scale(0.96); }
+  .up-btn.affordable {
+    background: linear-gradient(155deg, rgba(14, 116, 144, 0.44), rgba(16, 185, 129, 0.28));
+    border-color: rgba(52, 211, 153, 0.7);
+    box-shadow: 0 0 14px rgba(52, 211, 153, 0.2);
+  }
+  .up-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .up-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .up-icon { font-size: 16px; line-height: 1; }
+  .up-lvl {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.15);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .up-name { font-size: 12px; font-weight: 800; color: var(--text); line-height: 1.2; }
+  .up-sub { font-size: 10px; color: var(--muted); line-height: 1.15; }
+  .up-cost { font-size: 11.5px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-14px);
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(52, 211, 153, 0.6);
+    color: #ecfdf5;
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 7px 15px;
+    border-radius: 999px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(5, 10, 25, 0.8);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 390px;
+    background: linear-gradient(180deg, #162244 0%, #0f172a 100%);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    border-radius: 24px;
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .modal.fail { border-color: rgba(251, 113, 133, 0.55); }
+
+  .modal-emoji { font-size: 48px; margin-bottom: 6px; }
+  .modal h2 { font-size: 21px; font-weight: 900; margin-bottom: 6px; color: #f8fafc; }
+  .modal p { font-size: 13.5px; color: #cbd5e1; line-height: 1.5; margin-bottom: 14px; }
+
+  .modal-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 14px;
+    padding: 9px;
+  }
+  .stat-val { font-size: 17px; font-weight: 900; color: var(--gold); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #10b981, #06b6d4);
+    color: #052e16;
+    font-weight: 900;
+    font-size: 15px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 10px 24px rgba(16, 185, 129, 0.35);
+    transition: transform 0.12s ease;
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-secondary {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px 14px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 12px;
+    background: transparent;
+    color: #cbd5e1;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .pill-stars { color: #fde047; border-color: rgba(250, 204, 21, 0.35); }
+  .pill-album { color: #a7f3d0; border-color: rgba(52, 211, 153, 0.35); }
+
+  .hub-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.7);
+    padding: 4px;
+    border-radius: 14px;
+    margin-bottom: 12px;
+  }
+  .hub-tab {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .hub-tab.active {
+    background: linear-gradient(135deg, #0ea5e9, #10b981);
+    color: #fff;
+  }
+
+  .hub-panel { display: none; max-height: 52vh; overflow-y: auto; text-align: right; }
+  .hub-panel.active { display: block; }
+
+  .album-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .relic-card {
+    background: rgba(30, 41, 59, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 14px;
+    padding: 9px 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .relic-card.locked { opacity: 0.5; filter: grayscale(1); }
+  .relic-card.rare { border-color: rgba(56, 189, 248, 0.55); }
+  .relic-card.legendary { border-color: rgba(250, 204, 21, 0.75); box-shadow: 0 0 12px rgba(250, 204, 21, 0.2); }
+  .relic-emoji { font-size: 24px; line-height: 1.1; }
+  .relic-name { font-size: 11px; font-weight: 800; color: #f8fafc; line-height: 1.2; }
+  .relic-rarity { font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+  .rar-common { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+  .rar-rare { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+  .rar-legendary { background: rgba(250, 204, 21, 0.2); color: #fde047; }
+
+  .perk-list { display: flex; flex-direction: column; gap: 8px; }
+  .perk-card {
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .perk-info { display: flex; flex-direction: column; gap: 2px; }
+  .perk-title { font-size: 13px; font-weight: 800; color: #f8fafc; }
+  .perk-desc { font-size: 11px; color: #94a3b8; }
+  .perk-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    background: linear-gradient(135deg, #f59e0b, #eab308);
+    color: #0f172a;
+    white-space: nowrap;
+  }
+  .perk-btn:disabled { opacity: 0.45; cursor: not-allowed; background: #334155; color: #cbd5e1; }
+
+  /* Start Overlay */
+  .start-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: radial-gradient(circle at 50% 40%, rgba(16, 185, 129, 0.14), rgba(7, 11, 30, 0.94) 70%);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .start-overlay.hidden { display: none; }
+
+  .start-card {
+    max-width: 390px;
+    width: 100%;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 26px;
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .start-card h1 {
+    font-size: 26px;
+    font-weight: 900;
+    margin: 4px 0 6px;
+    background: linear-gradient(90deg, #38bdf8, #34d399, #fde047);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .start-card p {
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .selector-label {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .diff-pills {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .diff-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: rgba(30, 41, 59, 0.72);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .diff-pill.active {
+    background: linear-gradient(135deg, #ef4444, #f59e0b);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+  }
+  .mode-pill.active {
+    background: linear-gradient(135deg, #0ea5e9, #10b981);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HUD -->
+  <header class="hud">
+    <div class="hud-row">
+      <div class="pill pill-gold" aria-label="العملات">
+        <span>🪙</span>
+        <span id="coinsText">0</span>
+      </div>
+      <div class="pill pill-planet" id="planetBadge">🌍 الأرض · م1</div>
+      <div style="display:flex;gap:4px;pointer-events:auto;align-items:center;">
+        <div class="pill pill-timer" id="timerPill" style="display:none;">⏱️ <span id="timerText">01:30</span></div>
+        <button class="pill pill-btn pill-stars" id="starsBtn" type="button" title="نجوم المجرة">⭐ <span id="starsText">0</span></button>
+        <button class="pill pill-btn pill-album" id="albumBtn" type="button" title="ألبوم الكنوز">🏆 <span id="albumCount">0/12</span></button>
+        <button class="pill pill-btn" id="soundBtn" type="button" title="الصوت" aria-label="كتم أو تشغيل الصوت">🔊</button>
+        <button class="pill pill-btn" id="resetBtn" type="button" title="إعادة الكوكب" aria-label="إعادة الكوكب">↺</button>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-top">
+        <span id="toolLabel">الأداة: فرشاة أسنان 🪥</span>
+        <span class="progress-pct" id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="mini-bars">
+        <span id="sizeTag">الحجم: صغير</span>
+        <span class="civ-tag" id="civTag">الحضارة: قاحلة</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="badge-stack">
+    <div class="float-badge badge-fever" id="feverBadge">☄️ مضاعف ×3 نشط!</div>
+    <div class="float-badge badge-combo" id="comboBadge">كومبو ×2!</div>
+    <div class="float-badge badge-storm" id="stormBadge">⚠️ عاصفة غبار!</div>
+  </div>
+
+  <!-- Game Canvas -->
+  <main class="stage" id="stage">
+    <canvas id="gameCanvas"></canvas>
+    <div class="hint" id="hint">اسحب لتنظيف الغبار · اضرب الوحوش · المس النيزك ☄️</div>
+
+    <!-- Action Rail: Tank Dump + Tornado Skill -->
+    <div class="action-rail">
+      <button class="action-btn btn-tank" id="dumpBtn" type="button" disabled>
+        <span class="ab-icon">🛸</span>
+        <span id="tankText">الخزان 0/40</span>
+        <div class="ab-bar"><div class="ab-fill" id="tankFill"></div></div>
+      </button>
+
+      <button class="action-btn btn-skill" id="skillBtn" type="button" disabled>
+        <span class="ab-icon">🌪️</span>
+        <span id="skillText">إعصار 0%</span>
+        <div class="ab-bar"><div class="ab-fill" id="skillFill"></div></div>
+      </button>
+    </div>
+  </main>
+
+  <!-- Upgrade Shop -->
+  <footer class="shop">
+    <div class="shop-grid">
+      <button class="up-btn" id="upTool" type="button">
+        <div class="up-top">
+          <span class="up-icon" id="upToolIcon">🧽</span>
+          <span class="up-lvl" id="upToolLvl">1/6</span>
+        </div>
+        <div class="up-name" id="upToolName">إسفنجة سحرية</div>
+        <div class="up-sub" id="upToolSub">مساحة + سعة خزان</div>
+        <div class="up-cost" id="upToolCost">🪙 55</div>
+      </button>
+
+      <button class="up-btn" id="upPower" type="button">
+        <div class="up-top">
+          <span class="up-icon">⚡</span>
+          <span class="up-lvl" id="upPowerLvl">م 1</span>
+        </div>
+        <div class="up-name">قوة التنظيف</div>
+        <div class="up-sub">سرعة + عملات + خزان</div>
+        <div class="up-cost" id="upPowerCost">🪙 35</div>
+      </button>
+
+      <button class="up-btn" id="upBot" type="button">
+        <div class="up-top">
+          <span class="up-icon">🤖</span>
+          <span class="up-lvl" id="upBotLvl">0/6</span>
+        </div>
+        <div class="up-name">روبوت تنظيف</div>
+        <div class="up-sub">ينظف ويصطاد الوحوش</div>
+        <div class="up-cost" id="upBotCost">🪙 120</div>
+      </button>
+
+      <button class="up-btn" id="upLuck" type="button">
+        <div class="up-top">
+          <span class="up-icon">💎</span>
+          <span class="up-lvl" id="upLuckLvl">م 1</span>
+        </div>
+        <div class="up-name">مغناطيس الكنوز</div>
+        <div class="up-sub">قيمة القمامة والنيازك</div>
+        <div class="up-cost" id="upLuckCost">🪙 60</div>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<!-- Start Screen -->
+<div class="start-overlay" id="startOverlay">
+  <div class="start-card">
+    <div style="font-size:48px;line-height:1;">🌍</div>
+    <h1>نظّف الكوكب!</h1>
+    <p>كل مستوى يصبح فيه الكوكب <strong>أكبر وأصعب</strong>! واجه وحوش الغبار وبقع النفط، فرّغ خزانك في المحطة الفضائية، اصطد النيازك الذهبية، وأطلق الإعصار الخارق.</p>
+
+    <div class="selector-label">مستوى الصعوبة</div>
+    <div class="diff-pills" id="diffPills">
+      <button type="button" class="diff-pill" data-diff="normal">متوسط</button>
+      <button type="button" class="diff-pill active" data-diff="hard">صعب 🔥</button>
+      <button type="button" class="diff-pill" data-diff="insane">مستحيل 💀</button>
+    </div>
+
+    <div class="selector-label">طور اللعب</div>
+    <div class="diff-pills" id="modePills">
+      <button type="button" class="diff-pill mode-pill active" data-mode="classic">طور حر (متصاعد)</button>
+      <button type="button" class="diff-pill mode-pill" data-mode="timed">تحدي الوقت ⏱️</button>
+    </div>
+
+    <button class="btn-primary" id="startBtn" type="button">ابدأ التحدي الآن 🚀</button>
+  </div>
+</div>
+
+<!-- Victory / Fail Modal -->
+<div class="modal-backdrop" id="endModal">
+  <div class="modal" id="endModalBox">
+    <div class="modal-emoji" id="endEmoji">✨🌍✨</div>
+    <h2 id="endTitle">الكوكب يلمع 100%!</h2>
+    <p id="endDesc">مبروك! أعدت الحياة والحضارة إلى هذا الكوكب.</p>
+    <div class="modal-stats">
+      <div class="stat-box">
+        <div class="stat-val" id="endTime">00:00</div>
+        <div class="stat-lbl" id="endTimeLbl">الوقت المستغرق</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="endCoins">0</div>
+        <div class="stat-lbl">العملات الحالية</div>
+      </div>
+    </div>
+    <button class="btn-primary" id="nextPlanetBtn" type="button">الكوكب التالي (أكبر وأصعب!) 🚀</button>
+    <button class="btn-secondary" id="replayBtn" type="button">إعادة نفس الكوكب</button>
+  </div>
+</div>
+
+<!-- Hub Modal: Album & Galaxy Star Perks -->
+<div class="modal-backdrop" id="hubModal">
+  <div class="modal" style="max-width:430px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <h2 style="margin:0;font-size:19px;">المركز الفضائي 🚀</h2>
+      <span class="pill pill-stars" style="padding:4px 10px;font-size:12.5px;">⭐ <span id="hubStarsText">0</span></span>
+    </div>
+    <div class="hub-tabs">
+      <button type="button" class="hub-tab active" id="tabAlbum">ألبوم الكنوز 🏆</button>
+      <button type="button" class="hub-tab" id="tabPerks">ترقيات النجوم ⭐</button>
+    </div>
+
+    <div class="hub-panel active" id="panelAlbum">
+      <div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;text-align:center;" id="albumSubtitle">اجمع الكنوز المخبأة تحت الغبار لفتح قطع نادرة ومكافآت نجوم!</div>
+      <div class="album-grid" id="albumGrid"></div>
+    </div>
+
+    <div class="hub-panel" id="panelPerks">
+      <div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;text-align:center;">هذه الترقيات <strong>دائمة</strong> وتبقى معك في كل كوكب وجولة!</div>
+      <div class="perk-list" id="perkList"></div>
+      <div style="margin-top:12px;text-align:center;">
+        <button type="button" class="btn-secondary" id="wipeSaveBtn" style="font-size:11.5px;color:#fb7185;border-color:rgba(251,113,133,0.35);">مسح الحفظ والبدء من الصفر</button>
+      </div>
+    </div>
+
+    <button type="button" class="btn-primary" id="closeHubBtn" style="margin-top:14px;">متابعة اللعب</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Audio Engine (Web Audio API) ---------- */
+  let audioCtx = null;
+  let soundEnabled = true;
+  let lastScrubSound = 0;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, dur, type = 'triangle', vol = 0.06, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.01);
+  }
+
+  function playScrub(combo = 1) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (now - lastScrubSound < 0.055) return;
+    lastScrubSound = now;
+    const f = 250 + Math.min(combo, 12) * 28 + Math.random() * 40;
+    playTone(f, 0.06, 'triangle', 0.045, 0);
+  }
+
+  function playPop(isBig = false) {
+    if (isBig) {
+      [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.14, 'sine', 0.08, i * 0.045));
+    } else {
+      playTone(430, 0.1, 'triangle', 0.06, 0);
+      playTone(620, 0.11, 'triangle', 0.06, 0.025);
+    }
+  }
+
+  function playDump() {
+    [330, 440, 554, 659, 880].forEach((f, i) => playTone(f, 0.12, 'sine', 0.08, i * 0.035));
+  }
+
+  function playTornado() {
+    [220, 293, 392, 523, 659].forEach((f, i) => playTone(f, 0.25, 'sawtooth', 0.04, i * 0.06));
+  }
+
+  function playUpgrade() {
+    [392, 494, 587, 784].forEach((f, i) => playTone(f, 0.16, 'sine', 0.075, i * 0.05));
+  }
+
+  function playVictory() {
+    [523, 659, 784, 1046, 1318].forEach((f, i) => playTone(f, 0.34, 'triangle', 0.1, i * 0.085));
+  }
+
+  function playFail() {
+    [330, 293, 246, 196].forEach((f, i) => playTone(f, 0.28, 'sawtooth', 0.07, i * 0.1));
+  }
+
+  function vibrate(ms = 10) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+  }
+
+  /* ---------- Config ---------- */
+  const TOOLS = [
+    { name: 'فرشاة أسنان', icon: '🪥', radius: 0.085, power: 0.65, tankBonus: 0, cost: 0, sub: 'البداية الصعبة!' },
+    { name: 'إسفنجة سحرية', icon: '🧽', radius: 0.13, power: 1.15, tankBonus: 25, cost: 55, sub: 'مساحة + سعة خزان' },
+    { name: 'مكنسة كهربائية', icon: '🧹', radius: 0.185, power: 1.85, tankBonus: 55, cost: 190, sub: 'تشفط الطبقات السميكة' },
+    { name: 'مدفع مياه', icon: '💦', radius: 0.255, power: 2.9, tankBonus: 95, cost: 520, sub: 'يزيل النفط بسهولة' },
+    { name: 'عاصفة تنظيف', icon: '🌪️', radius: 0.34, power: 4.5, tankBonus: 150, cost: 1350, sub: 'تكتسح الكوكب!' },
+    { name: 'ثقب أسود', icon: '🌀', radius: 0.46, power: 7.0, tankBonus: 250, cost: 3200, sub: 'قوة تنظيف خارقة' }
+  ];
+
+  const DIFFICULTIES = {
+    normal: { label: 'متوسط', nodeBase: 260, hpMult: 1.45, stormInterval: 28, stormDrop: 12, oilBase: 4, monsterBase: 2, timeBase: 140, rewardMult: 1.0 },
+    hard:   { label: 'صعب',   nodeBase: 360, hpMult: 2.35, stormInterval: 19, stormDrop: 20, oilBase: 6, monsterBase: 3, timeBase: 115, rewardMult: 1.35 },
+    insane: { label: 'مستحيل', nodeBase: 450, hpMult: 3.45, stormInterval: 13, stormDrop: 28, oilBase: 9, monsterBase: 5, timeBase: 95, rewardMult: 1.9 }
+  };
+
+  const PLANETS = [
+    {
+      name: 'الأرض المغبّرة', emoji: '🌍', mult: 1,
+      ocean: '#0284c7', oceanDeep: '#0369a1', land: '#22c55e', land2: '#16a34a',
+      dirt: '#6b4f35', dirt2: '#4f3a27', atmo: 'rgba(56, 189, 248, 0.36)', sprout: '🌱'
+    },
+    {
+      name: 'القمر الرمادي', emoji: '🌕', mult: 1.8,
+      ocean: '#64748b', oceanDeep: '#475569', land: '#e2e8f0', land2: '#cbd5e1',
+      dirt: '#3f3f46', dirt2: '#27272a', atmo: 'rgba(226, 232, 240, 0.3)', sprout: '✨'
+    },
+    {
+      name: 'كوكب الصحراء', emoji: '🏜️', mult: 3.0,
+      ocean: '#0ea5e9', oceanDeep: '#0284c7', land: '#f59e0b', land2: '#d97706',
+      dirt: '#78350f', dirt2: '#5c280b', atmo: 'rgba(251, 191, 36, 0.32)', sprout: '🌴'
+    },
+    {
+      name: 'كوكب السلايم', emoji: '🧪', mult: 4.5,
+      ocean: '#a855f7', oceanDeep: '#7e22ce', land: '#4ade80', land2: '#22c55e',
+      dirt: '#3b0764', dirt2: '#24053e', atmo: 'rgba(192, 132, 252, 0.38)', sprout: '🍄'
+    },
+    {
+      name: 'كوكب الجليد العملاق', emoji: '🧊', mult: 6.5,
+      ocean: '#06b6d4', oceanDeep: '#0e7490', land: '#e0f2fe', land2: '#bae6fd',
+      dirt: '#334155', dirt2: '#1e293b', atmo: 'rgba(103, 232, 249, 0.4)', sprout: '❄️'
+    }
+  ];
+
+  const TRASH_EMOJIS = ['🧴', '🥫', '🛞', '📦', '🛍️', '🥤', '🔩'];
+
+  const SAVE_KEY = 'clean_planet_save_v1';
+
+  const RELICS = [
+    { id: 'hourglass', name: 'ساعة رملية', emoji: '⏳', rarity: 'common', stars: 1 },
+    { id: 'compass',   name: 'بوصلة قديمة', emoji: '🧭', rarity: 'common', stars: 1 },
+    { id: 'fossil',    name: 'حفرية حلزون', emoji: '🐚', rarity: 'common', stars: 1 },
+    { id: 'key',       name: 'مفتاح منسي', emoji: '🗝️', rarity: 'common', stars: 1 },
+    { id: 'boot',      name: 'حذاء ديناصور', emoji: '🦖', rarity: 'rare', stars: 2 },
+    { id: 'sat',       name: 'قمر صناعي', emoji: '📡', rarity: 'rare', stars: 2 },
+    { id: 'mask',      name: 'قناع فضائي', emoji: '👽', rarity: 'rare', stars: 2 },
+    { id: 'map',       name: 'خريطة المجرة', emoji: '🗺️', rarity: 'rare', stars: 2 },
+    { id: 'crown',     name: 'تاج فرعوني', emoji: '👑', rarity: 'legendary', stars: 4 },
+    { id: 'crystal',   name: 'بلورة نجمية', emoji: '🔮', rarity: 'legendary', stars: 4 },
+    { id: 'egg',       name: 'بيضة تنين', emoji: '🥚', rarity: 'legendary', stars: 5 },
+    { id: 'heart',     name: 'قلب الكوكب', emoji: '💖', rarity: 'legendary', stars: 6 }
+  ];
+
+  const PERKS = [
+    { id: 'startTool', name: 'بداية متقدمة', desc: 'تبدأ كل كوكب بأداة أقوى (+1 مستوى/ترقية)', baseCost: 3, max: 3, icon: '🧹' },
+    { id: 'tankMult',  name: 'خزان عملاق دائم', desc: '+35% سعة خزان الغبار للأبد', baseCost: 2, max: 6, icon: '🛸' },
+    { id: 'powerPerm', name: 'محرك توربو دائم', desc: '+22% قوة تنظيف وعملات للأبد', baseCost: 2, max: 8, icon: '⚡' },
+    { id: 'luckPerm',  name: 'صياد الأساطير', desc: 'فرصة أعلى للكنوز الأسطورية +25% قيمة النيازك', baseCost: 3, max: 6, icon: '🌠' }
+  ];
+
+  /* ---------- State ---------- */
+  const state = {
+    started: false,
+    planetIndex: 0,
+    coins: 0,
+    toolLevel: 0,
+    powerLevel: 1,
+    botLevel: 0,
+    luckLevel: 1,
+    difficulty: 'hard',
+    mode: 'classic', // classic | timed
+    timeLeft: 115,
+    elapsedSec: 0,
+    startTime: Date.now(),
+
+    dirtNodes: [],
+    trashItems: [],
+    treasures: [],
+    oilBlobs: [],
+    monsters: [],
+    continents: [],
+    civSpots: [],
+    satellites: [],
+    particles: [],
+    floats: [],
+    stars: [],
+    bots: [],
+
+    // Tank (Space Station dump mechanic)
+    tank: 0,
+    stationAngle: -0.7,
+    stationPos: { x: 0, y: 0 },
+
+    // Ultimate Tornado Skill
+    skillCharge: 0,      // 0..100
+    tornadoActive: 0,    // seconds remaining
+    tornadoAngle: 0,
+
+    // Golden Meteor & Fever
+    meteor: null,
+    meteorCooldown: 16,
+    feverTimer: 0,
+
+    // Storm & Combat
+    stormTimer: 19,
+    stormFlash: 0,
+    combo: 0,
+    comboTimer: 0,
+    shake: 0,
+
+    cleanPercent: 0,
+    won: false,
+    failed: false,
+    pointer: { active: false, x: 0, y: 0 },
+    hasInteracted: false,
+
+    // Persistent meta progression
+    stars: 0,
+    totalPlanetsCleaned: 0,
+    album: {},          // { relicId: count }
+    perks: { startTool: 0, tankMult: 0, powerPerm: 0, luckPerm: 0 },
+    wipeArmed: false,
+    lastSaveTs: 0
+  };
+
+  /* ---------- DOM ---------- */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+
+  const coinsText = document.getElementById('coinsText');
+  const planetBadge = document.getElementById('planetBadge');
+  const timerPill = document.getElementById('timerPill');
+  const timerText = document.getElementById('timerText');
+  const toolLabel = document.getElementById('toolLabel');
+  const progressPct = document.getElementById('progressPct');
+  const progressFill = document.getElementById('progressFill');
+  const sizeTag = document.getElementById('sizeTag');
+  const civTag = document.getElementById('civTag');
+
+  const feverBadge = document.getElementById('feverBadge');
+  const comboBadge = document.getElementById('comboBadge');
+  const stormBadge = document.getElementById('stormBadge');
+  const hintEl = document.getElementById('hint');
+  const toastEl = document.getElementById('toast');
+
+  const dumpBtn = document.getElementById('dumpBtn');
+  const tankText = document.getElementById('tankText');
+  const tankFill = document.getElementById('tankFill');
+  const skillBtn = document.getElementById('skillBtn');
+  const skillText = document.getElementById('skillText');
+  const skillFill = document.getElementById('skillFill');
+
+  const soundBtn = document.getElementById('soundBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const startOverlay = document.getElementById('startOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const diffPills = document.getElementById('diffPills');
+  const modePills = document.getElementById('modePills');
+
+  const upTool = document.getElementById('upTool');
+  const upToolIcon = document.getElementById('upToolIcon');
+  const upToolLvl = document.getElementById('upToolLvl');
+  const upToolName = document.getElementById('upToolName');
+  const upToolSub = document.getElementById('upToolSub');
+  const upToolCost = document.getElementById('upToolCost');
+
+  const upPower = document.getElementById('upPower');
+  const upPowerLvl = document.getElementById('upPowerLvl');
+  const upPowerCost = document.getElementById('upPowerCost');
+
+  const upBot = document.getElementById('upBot');
+  const upBotLvl = document.getElementById('upBotLvl');
+  const upBotCost = document.getElementById('upBotCost');
+
+  const upLuck = document.getElementById('upLuck');
+  const upLuckLvl = document.getElementById('upLuckLvl');
+  const upLuckCost = document.getElementById('upLuckCost');
+
+  const starsBtn = document.getElementById('starsBtn');
+  const starsText = document.getElementById('starsText');
+  const albumBtn = document.getElementById('albumBtn');
+  const albumCount = document.getElementById('albumCount');
+  const hubModal = document.getElementById('hubModal');
+  const hubStarsText = document.getElementById('hubStarsText');
+  const tabAlbum = document.getElementById('tabAlbum');
+  const tabPerks = document.getElementById('tabPerks');
+  const panelAlbum = document.getElementById('panelAlbum');
+  const panelPerks = document.getElementById('panelPerks');
+  const albumGrid = document.getElementById('albumGrid');
+  const albumSubtitle = document.getElementById('albumSubtitle');
+  const perkList = document.getElementById('perkList');
+  const closeHubBtn = document.getElementById('closeHubBtn');
+  const wipeSaveBtn = document.getElementById('wipeSaveBtn');
+
+  const endModal = document.getElementById('endModal');
+  const endModalBox = document.getElementById('endModalBox');
+  const endEmoji = document.getElementById('endEmoji');
+  const endTitle = document.getElementById('endTitle');
+  const endDesc = document.getElementById('endDesc');
+  const endTime = document.getElementById('endTime');
+  const endTimeLbl = document.getElementById('endTimeLbl');
+  const endCoins = document.getElementById('endCoins');
+  const nextPlanetBtn = document.getElementById('nextPlanetBtn');
+  const replayBtn = document.getElementById('replayBtn');
+
+  /* ---------- Layout Metrics ---------- */
+  let viewW = 400;
+  let viewH = 400;
+  let dpr = 1;
+  let cx = 200;
+  let cy = 200;
+  let planetR = 110;
+
+  function getPlanetSizeFactor() {
+    // Grows visibly with each level (from 0.72 up to 1.0 of max safe viewport radius)
+    return Math.min(1.0, 0.72 + state.planetIndex * 0.065);
+  }
+
+  function getPlanetSizeName() {
+    const idx = state.planetIndex;
+    if (idx === 0) return 'صغير (م 1)';
+    if (idx === 1) return 'متوسط (م 2)';
+    if (idx === 2) return 'كبير (م 3)';
+    if (idx === 3) return 'ضخم (م 4)';
+    if (idx === 4) return 'عملاق (م 5)';
+    return 'خارق (م ' + (idx + 1) + ')';
+  }
+
+  function updatePlanetRadius() {
+    const maxSafe = Math.max(82, Math.min(viewW, viewH) * 0.375);
+    planetR = maxSafe * getPlanetSizeFactor();
+  }
+
+  function resize() {
+    const rect = stage.getBoundingClientRect();
+    viewW = Math.max(240, rect.width);
+    viewH = Math.max(220, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    canvas.style.width = viewW + 'px';
+    canvas.style.height = viewH + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = viewW * 0.5;
+    cy = viewH * 0.47;
+    updatePlanetRadius();
+  }
+
+  /* ---------- Helpers ---------- */
+  let toastTimeout = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 1900);
+  }
+
+  function fmt(n) {
+    n = Math.floor(n);
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 10000) return (n / 1000).toFixed(1) + 'K';
+    return n.toLocaleString('en-US');
+  }
+
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function getDiff() { return DIFFICULTIES[state.difficulty] || DIFFICULTIES.hard; }
+  function getCurrentPlanet() { return PLANETS[state.planetIndex % PLANETS.length]; }
+  function getCurrentMult() {
+    const levelBonus = 1 + state.planetIndex * 0.45;
+    const permBonus = 1 + (state.perks.powerPerm || 0) * 0.22;
+    return getCurrentPlanet().mult * levelBonus * getDiff().rewardMult * permBonus;
+  }
+  function getTankCapacity() {
+    const base = 40 + TOOLS[state.toolLevel].tankBonus + (state.powerLevel - 1) * 18;
+    return Math.round(base * (1 + (state.perks.tankMult || 0) * 0.35));
+  }
+  function getPerkCost(perk) {
+    const lvl = state.perks[perk.id] || 0;
+    return perk.baseCost + lvl * 2;
+  }
+  function getDiscoveredCount() {
+    return RELICS.reduce((acc, r) => acc + (state.album[r.id] > 0 ? 1 : 0), 0);
+  }
+  function saveProgress() {
+    try {
+      const payload = {
+        coins: state.coins,
+        stars: state.stars,
+        planetIndex: state.planetIndex,
+        toolLevel: state.toolLevel,
+        powerLevel: state.powerLevel,
+        botLevel: state.botLevel,
+        luckLevel: state.luckLevel,
+        difficulty: state.difficulty,
+        mode: state.mode,
+        totalPlanetsCleaned: state.totalPlanetsCleaned,
+        album: state.album,
+        perks: state.perks
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (typeof d.coins === 'number') state.coins = Math.max(0, d.coins);
+      if (typeof d.stars === 'number') state.stars = Math.max(0, d.stars);
+      if (typeof d.planetIndex === 'number') state.planetIndex = Math.max(0, d.planetIndex);
+      if (typeof d.toolLevel === 'number') state.toolLevel = Math.min(TOOLS.length - 1, Math.max(0, d.toolLevel));
+      if (typeof d.powerLevel === 'number') state.powerLevel = Math.max(1, d.powerLevel);
+      if (typeof d.botLevel === 'number') state.botLevel = Math.min(6, Math.max(0, d.botLevel));
+      if (typeof d.luckLevel === 'number') state.luckLevel = Math.max(1, d.luckLevel);
+      if (d.difficulty && DIFFICULTIES[d.difficulty]) state.difficulty = d.difficulty;
+      if (d.mode === 'classic' || d.mode === 'timed') state.mode = d.mode;
+      if (typeof d.totalPlanetsCleaned === 'number') state.totalPlanetsCleaned = d.totalPlanetsCleaned;
+      if (d.album && typeof d.album === 'object') state.album = d.album;
+      if (d.perks && typeof d.perks === 'object') {
+        state.perks = {
+          startTool: d.perks.startTool || 0,
+          tankMult: d.perks.tankMult || 0,
+          powerPerm: d.perks.powerPerm || 0,
+          luckPerm: d.perks.luckPerm || 0
+        };
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  function rollRelicDiscovery(wx, wy) {
+    const luckBoost = (state.luckLevel - 1) * 0.04 + (state.perks.luckPerm || 0) * 0.06 + state.planetIndex * 0.03;
+    const roll = Math.random();
+    let targetRarity = 'common';
+    if (roll < Math.min(0.42, 0.08 + luckBoost)) targetRarity = 'legendary';
+    else if (roll < Math.min(0.75, 0.34 + luckBoost)) targetRarity = 'rare';
+
+    const pool = RELICS.filter((r) => r.rarity === targetRarity);
+    const relic = pool[Math.floor(Math.random() * pool.length)];
+    const isNew = !state.album[relic.id];
+    state.album[relic.id] = (state.album[relic.id] || 0) + 1;
+
+    if (isNew) {
+      state.stars += relic.stars;
+      showToast('قطعة جديدة! ' + relic.emoji + ' ' + relic.name + ' (+' + relic.stars + ' ⭐)');
+      spawnFloat(wx, wy - 24, '+' + relic.stars + ' ⭐ جديدة!', '#fde047', 16);
+    } else {
+      showToast('وجدت ' + relic.emoji + ' ' + relic.name + ' (مكررة)');
+    }
+    saveProgress();
+  }
+  function renderHub() {
+    hubStarsText.textContent = fmt(state.stars);
+    albumSubtitle.textContent = 'اكتشفت ' + getDiscoveredCount() + ' من ' + RELICS.length + ' قطعة نادرة!';
+
+    albumGrid.innerHTML = '';
+    RELICS.forEach((r) => {
+      const count = state.album[r.id] || 0;
+      const unlocked = count > 0;
+      const card = document.createElement('div');
+      card.className = 'relic-card ' + (unlocked ? r.rarity : 'locked');
+      const rarLabel = r.rarity === 'legendary' ? 'أسطوري' : (r.rarity === 'rare' ? 'نادر' : 'عادي');
+      const rarClass = r.rarity === 'legendary' ? 'rar-legendary' : (r.rarity === 'rare' ? 'rar-rare' : 'rar-common');
+      card.innerHTML =
+        '<div class="relic-emoji">' + (unlocked ? r.emoji : '❓') + '</div>' +
+        '<div class="relic-name">' + (unlocked ? r.name : 'مجهولة') + '</div>' +
+        '<span class="relic-rarity ' + rarClass + '">' + rarLabel + (unlocked && count > 1 ? ' ×' + count : '') + '</span>';
+      albumGrid.appendChild(card);
+    });
+
+    perkList.innerHTML = '';
+    PERKS.forEach((p) => {
+      const lvl = state.perks[p.id] || 0;
+      const maxed = lvl >= p.max;
+      const cost = getPerkCost(p);
+      const row = document.createElement('div');
+      row.className = 'perk-card';
+      const info = document.createElement('div');
+      info.className = 'perk-info';
+      info.innerHTML =
+        '<div class="perk-title">' + p.icon + ' ' + p.name + ' (' + lvl + '/' + p.max + ')</div>' +
+        '<div class="perk-desc">' + p.desc + '</div>';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'perk-btn';
+      btn.textContent = maxed ? 'الأقصى' : ('⭐ ' + cost);
+      btn.disabled = maxed || state.stars < cost;
+      btn.addEventListener('click', () => {
+        if (maxed || state.stars < cost) return;
+        state.stars -= cost;
+        state.perks[p.id] = lvl + 1;
+        if (p.id === 'startTool' && state.toolLevel < state.perks.startTool) {
+          state.toolLevel = Math.min(TOOLS.length - 1, state.perks.startTool);
+        }
+        playUpgrade();
+        vibrate(20);
+        showToast('تم تفعيل ترقية دائمة: ' + p.name);
+        saveProgress();
+        renderHub();
+        updateUI();
+      });
+      row.appendChild(info);
+      row.appendChild(btn);
+      perkList.appendChild(row);
+    });
+  }
+  function openHub(tab = 'album') {
+    hubModal.classList.add('open');
+    state.wipeArmed = false;
+    wipeSaveBtn.textContent = 'مسح الحفظ والبدء من الصفر';
+    const showAlbum = tab === 'album';
+    tabAlbum.classList.toggle('active', showAlbum);
+    tabPerks.classList.toggle('active', !showAlbum);
+    panelAlbum.classList.toggle('active', showAlbum);
+    panelPerks.classList.toggle('active', !showAlbum);
+    renderHub();
+  }
+  function getPowerCost() { return Math.round(35 * Math.pow(1.75, state.powerLevel - 1)); }
+  function getBotCost() { return Math.round(120 * Math.pow(2.05, state.botLevel)); }
+  function getLuckCost() { return Math.round(60 * Math.pow(1.85, state.luckLevel - 1)); }
+
+  function getCivLabel(pct) {
+    if (pct >= 90) return 'حضارة فضائية 🛰️';
+    if (pct >= 70) return 'مدن مزدهرة 🏙️';
+    if (pct >= 45) return 'قرى وغابات 🏡';
+    if (pct >= 20) return 'حياة ناشئة 🌱';
+    return 'قاحلة 🪨';
+  }
+
+  /* ---------- Init ---------- */
+  function generateStars() {
+    state.stars = [];
+    for (let i = 0; i < 95; i++) {
+      state.stars.push({
+        x: Math.random(), y: Math.random(),
+        r: Math.random() * 1.7 + 0.4,
+        tw: Math.random() * Math.PI * 2,
+        sp: 0.8 + Math.random() * 1.8
+      });
+    }
+  }
+
+  function initPlanet() {
+    const diff = getDiff();
+    const planet = getCurrentPlanet();
+    const lvl = state.planetIndex;
+
+    state.won = false;
+    state.failed = false;
+    state.cleanPercent = 0;
+    state.particles = [];
+    state.floats = [];
+    state.tank = 0;
+    state.tornadoActive = 0;
+    state.feverTimer = 0;
+    state.meteor = null;
+    state.meteorCooldown = 12 + Math.random() * 6;
+    state.stormTimer = diff.stormInterval;
+    state.stormFlash = 0;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.startTime = Date.now();
+    state.elapsedSec = 0;
+    state.timeLeft = diff.timeBase + lvl * 22;
+
+    updatePlanetRadius();
+    stormBadge.classList.remove('show');
+    feverBadge.classList.remove('show');
+    comboBadge.classList.remove('show');
+
+    // Continents
+    state.continents = [];
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + Math.random() * 0.5;
+      const dist = 0.14 + Math.random() * 0.52;
+      state.continents.push({
+        x: Math.cos(a) * dist, y: Math.sin(a) * dist,
+        rx: 0.19 + Math.random() * 0.21, ry: 0.15 + Math.random() * 0.17,
+        rot: Math.random() * Math.PI
+      });
+    }
+
+    // Civilization spots (grow from sprout -> forest -> village -> skyscraper!)
+    state.civSpots = [];
+    for (let i = 0; i < 22; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.sqrt(Math.random()) * 0.8;
+      state.civSpots.push({
+        x: Math.cos(a) * d, y: Math.sin(a) * d,
+        kind: i % 3 === 0 ? 'city' : (i % 3 === 1 ? 'forest' : 'home'),
+        threshold: i < 7 ? 0.18 + Math.random() * 0.18 : (i < 15 ? 0.42 + Math.random() * 0.22 : 0.68 + Math.random() * 0.22),
+        size: 0.1 + Math.random() * 0.05
+      });
+    }
+
+    // Satellites unlock as planet is cleaned
+    state.satellites = [
+      { angle: 0, speed: 0.65, dist: 1.18, emoji: '🛰️', threshold: 55 },
+      { angle: 2.1, speed: -0.5, dist: 1.24, emoji: '✈️', threshold: 75 },
+      { angle: 4.2, speed: 0.8, dist: 1.28, emoji: '🚀', threshold: 90 }
+    ];
+
+    // Dense multi-layer dirt grid scaling sharply with level!
+    state.dirtNodes = [];
+    const totalDirt = Math.min(620, diff.nodeBase + lvl * 55);
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const hpScale = 1 + lvl * 0.36;
+    for (let i = 0; i < totalDirt; i++) {
+      const r = Math.sqrt((i + 0.5) / totalDirt) * 0.95;
+      const theta = i * golden;
+      const layer = Math.random() < Math.min(0.55, 0.25 + lvl * 0.06) ? 3 : (Math.random() < 0.65 ? 2 : 1);
+      const hp = layer * diff.hpMult * hpScale;
+      state.dirtNodes.push({
+        x: Math.cos(theta) * r, y: Math.sin(theta) * r,
+        r: Math.max(0.088, 0.118 - lvl * 0.004) + Math.random() * 0.028,
+        hp: hp, maxHp: hp, layer: layer,
+        tone: Math.random() > 0.5 ? 0 : 1,
+        clean: false
+      });
+    }
+
+    // Sticky oil blobs scaling with level
+    state.oilBlobs = [];
+    const oilCount = Math.min(14, diff.oilBase + lvl * 2);
+    for (let i = 0; i < oilCount; i++) {
+      const a = (i / oilCount) * Math.PI * 2 + Math.random() * 0.4;
+      const d = 0.18 + Math.random() * 0.58;
+      const hp = 4.2 * diff.hpMult * hpScale;
+      state.oilBlobs.push({
+        x: Math.cos(a) * d, y: Math.sin(a) * d,
+        r: 0.125 + Math.random() * 0.05,
+        hp: hp, maxHp: hp, clean: false
+      });
+    }
+
+    // Dust Monsters (roam around and leave trails of dust!)
+    state.monsters = [];
+    const mCount = Math.min(9, diff.monsterBase + lvl);
+    for (let i = 0; i < mCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.random() * 0.55;
+      state.monsters.push({
+        x: Math.cos(a) * d, y: Math.sin(a) * d,
+        vx: (Math.random() - 0.5) * 0.24,
+        vy: (Math.random() - 0.5) * 0.24,
+        hp: 3.0 + lvl * 1.4,
+        maxHp: 3.0 + lvl * 1.4,
+        trailTimer: 0.8 + Math.random() * 1.2,
+        alive: true,
+        hitFlash: 0
+      });
+    }
+
+    // Trash & Hidden Treasures
+    state.trashItems = [];
+    const tCount = 24 + lvl * 6;
+    for (let i = 0; i < tCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.sqrt(Math.random()) * 0.82;
+      state.trashItems.push({
+        x: Math.cos(a) * d, y: Math.sin(a) * d,
+        rot: (Math.random() - 0.5) * 1.5,
+        emoji: TRASH_EMOJIS[Math.floor(Math.random() * TRASH_EMOJIS.length)],
+        collected: false
+      });
+    }
+
+    state.treasures = [];
+    const trCount = 5 + Math.min(5, lvl);
+    for (let i = 0; i < trCount; i++) {
+      const a = (i / trCount) * Math.PI * 2 + Math.random() * 0.6;
+      const d = 0.2 + Math.random() * 0.58;
+      state.treasures.push({
+        x: Math.cos(a) * d, y: Math.sin(a) * d,
+        emoji: i % 2 === 0 ? '💎' : '👑',
+        collected: false
+      });
+    }
+
+    if (state.toolLevel < (state.perks.startTool || 0)) {
+      state.toolLevel = Math.min(TOOLS.length - 1, state.perks.startTool || 0);
+    }
+    syncBots();
+    updateUI();
+  }
+
+  function syncBots() {
+    while (state.bots.length < state.botLevel) {
+      const idx = state.bots.length;
+      state.bots.push({
+        angle: (idx / Math.max(1, state.botLevel)) * Math.PI * 2,
+        speed: 0.9 + idx * 0.14,
+        orbit: 0.26 + (idx % 3) * 0.25,
+        timer: 0
+      });
+    }
+    if (state.bots.length > state.botLevel) state.bots.length = state.botLevel;
+  }
+
+  /* ---------- Particles & Floats ---------- */
+  function spawnParticles(px, py, color, count = 6, emoji = null) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 35 + Math.random() * 115;
+      state.particles.push({
+        x: px, y: py,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20,
+        life: 0.45 + Math.random() * 0.35, maxLife: 0.8,
+        r: 3 + Math.random() * 3.5, color, emoji
+      });
+    }
+    if (state.particles.length > 260) state.particles.splice(0, state.particles.length - 260);
+  }
+
+  function spawnFloat(px, py, text, color = '#fbbf24', size = 14) {
+    state.floats.push({
+      x: px + (Math.random() - 0.5) * 14, y: py - 8,
+      vy: -54, text, color, size, life: 0.72, maxLife: 0.72
+    });
+    if (state.floats.length > 36) state.floats.shift();
+  }
+
+  function addCoins(amount, px, py, color = '#fbbf24', label = null) {
+    const feverMult = state.feverTimer > 0 ? 3 : 1;
+    const earned = Math.max(1, Math.round(amount * feverMult));
+    state.coins += earned;
+    spawnFloat(px, py, label || ('+' + fmt(earned)), state.feverTimer > 0 ? '#f472b6' : color, earned >= 20 ? 17 : 13.5);
+  }
+
+  /* ---------- Tank Dump & Tornado ---------- */
+  function dumpTank() {
+    if (state.tank <= 0) return;
+    const amt = state.tank;
+    const payout = Math.round(amt * (0.9 + state.luckLevel * 0.25) * getCurrentMult());
+    state.tank = 0;
+    state.coins += payout;
+    playDump();
+    vibrate(20);
+    spawnParticles(state.stationPos.x, state.stationPos.y, '#fbbf24', 14, '🪙');
+    spawnFloat(state.stationPos.x, state.stationPos.y - 10, 'تفريغ +' + fmt(payout), '#fde047', 17);
+    showToast('تم تفريغ الخزان في المحطة! +' + fmt(payout) + ' عملة');
+    saveProgress();
+    updateUI();
+  }
+
+  function activateTornado() {
+    if (state.skillCharge < 100 || state.tornadoActive > 0 || state.won || state.failed) return;
+    state.skillCharge = 0;
+    state.tornadoActive = 5.2;
+    playTornado();
+    vibrate(35);
+    showToast('🌪️ إعصار التنظيف انطلق لمدة 5 ثوانٍ!');
+    updateUI();
+  }
+
+  /* ---------- Scrubbing Core ---------- */
+  function scrubAtScreen(sx, sy, source = 'player', customRadius = null, customPower = null) {
+    if (!state.started || state.won || state.failed) return false;
+    const isPlayer = source === 'player';
+    const isTornado = source === 'tornado';
+
+    // Tank fullness stops player manual scrubbing (bots & tornado bypass!)
+    const cap = getTankCapacity();
+    if (isPlayer && state.tank >= cap) {
+      if (Math.random() < 0.08) {
+        showToast('الخزان ممتلئ! اضغط على زر المحطة 🛸 لتفريغه');
+      }
+      return false;
+    }
+
+    const dx = sx - cx;
+    const dy = sy - cy;
+    if (dx * dx + dy * dy > (planetR * 1.18) * (planetR * 1.18)) return false;
+
+    const nx = dx / planetR;
+    const ny = dy / planetR;
+    const tool = TOOLS[state.toolLevel];
+    const radius = customRadius !== null ? customRadius : tool.radius;
+    const rSq = radius * radius;
+    const mult = getCurrentMult();
+    const planet = getCurrentPlanet();
+    let cleanedAny = false;
+
+    // 1. Check Dust Monsters (tap/scrub them!)
+    for (let i = 0; i < state.monsters.length; i++) {
+      const m = state.monsters[i];
+      if (!m.alive) continue;
+      const mdx = m.x - nx;
+      const mdy = m.y - ny;
+      if (mdx * mdx + mdy * mdy <= (radius + 0.11) * (radius + 0.11)) {
+        m.hp -= isTornado ? 0.5 : (0.18 + state.toolLevel * 0.08);
+        m.hitFlash = 0.25;
+        cleanedAny = true;
+        if (m.hp <= 0) {
+          m.alive = false;
+          const wx = cx + m.x * planetR;
+          const wy = cy + m.y * planetR;
+          const val = (22 + state.luckLevel * 8) * mult;
+          addCoins(val, wx, wy, '#c084fc', '👾 +' + fmt(val));
+          spawnParticles(wx, wy, '#a855f7', 12, '💥');
+          playPop(true);
+          state.shake = Math.min(9, state.shake + 4);
+          if (!isTornado) state.skillCharge = Math.min(100, state.skillCharge + 10);
+          showToast('قضيت على وحش غبار! +' + fmt(val));
+        }
+      }
+    }
+
+    // 2. Check Sticky Oil Blobs
+    let oilSlow = 1.0;
+    for (let i = 0; i < state.oilBlobs.length; i++) {
+      const ob = state.oilBlobs[i];
+      if (ob.clean) continue;
+      const odx = ob.x - nx;
+      const ody = ob.y - ny;
+      if (odx * odx + ody * ody <= (ob.r + radius * 0.42) * (ob.r + radius * 0.42)) {
+        oilSlow = state.toolLevel >= 3 || isTornado ? 0.9 : 0.46;
+        ob.hp -= (customPower !== null ? customPower * 0.85 : (tool.power * (1 + (state.powerLevel - 1) * 0.3) * 0.14));
+        cleanedAny = true;
+        if (ob.hp <= 0) {
+          ob.hp = 0;
+          ob.clean = true;
+          const wx = cx + ob.x * planetR;
+          const wy = cy + ob.y * planetR;
+          const bonus = (20 + state.luckLevel * 6) * mult;
+          addCoins(bonus, wx, wy, '#38bdf8', '🛢️ +' + fmt(bonus));
+          spawnParticles(wx, wy, '#1e293b', 12, '💧');
+          playPop(true);
+          state.shake = Math.min(9, state.shake + 4);
+          if (!isTornado) state.skillCharge = Math.min(100, state.skillCharge + 8);
+        }
+        break;
+      }
+    }
+
+    // 3. Dirt Nodes
+    const power = (customPower !== null
+      ? customPower
+      : (tool.power * (1 + (state.powerLevel - 1) * 0.34)) * 0.175) * oilSlow;
+
+    let finishedCount = 0;
+    for (let i = 0; i < state.dirtNodes.length; i++) {
+      const node = state.dirtNodes[i];
+      if (node.clean) continue;
+      const ndx = node.x - nx;
+      const ndy = node.y - ny;
+      const hitR = radius + node.r * 0.55;
+      if (ndx * ndx + ndy * ndy <= hitR * hitR) {
+        node.hp -= power;
+        cleanedAny = true;
+        if (node.hp <= 0) {
+          node.hp = 0;
+          node.clean = true;
+          finishedCount++;
+          spawnParticles(cx + node.x * planetR, cy + node.y * planetR, node.tone ? planet.dirt : planet.land, 2);
+        }
+      }
+    }
+
+    if (finishedCount > 0) {
+      if (isPlayer) {
+        state.tank = Math.min(cap, state.tank + finishedCount);
+        state.combo = Math.min(20, state.combo + finishedCount);
+        state.comboTimer = 1.4;
+        state.skillCharge = Math.min(100, state.skillCharge + finishedCount * 1.15);
+      } else if (source === 'bot') {
+        state.skillCharge = Math.min(100, state.skillCharge + finishedCount * 0.35);
+      }
+      const comboMult = isPlayer ? (1 + Math.floor(state.combo / 5) * 0.5) : 1;
+      const gain = finishedCount * (1 + (state.powerLevel - 1) * 0.65) * mult * comboMult;
+      addCoins(gain, sx, sy, '#fde047');
+      playScrub(state.combo);
+      if (isPlayer) vibrate(7);
+    }
+
+    // 4. Trash Items
+    for (let i = 0; i < state.trashItems.length; i++) {
+      const item = state.trashItems[i];
+      if (item.collected) continue;
+      const idx = item.x - nx;
+      const idy = item.y - ny;
+      if (idx * idx + idy * idy <= rSq + 0.022) {
+        item.collected = true;
+        cleanedAny = true;
+        const wx = cx + item.x * planetR;
+        const wy = cy + item.y * planetR;
+        const val = (6 + state.luckLevel * 4) * mult;
+        addCoins(val, wx, wy, '#34d399', '♻️ +' + fmt(val));
+        spawnParticles(wx, wy, '#34d399', 6, '✨');
+        playPop(false);
+        if (isPlayer) {
+          state.tank = Math.min(cap, state.tank + 2);
+          state.skillCharge = Math.min(100, state.skillCharge + 3.5);
+          vibrate(12);
+        }
+      }
+    }
+
+    // 5. Treasures
+    for (let i = 0; i < state.treasures.length; i++) {
+      const tr = state.treasures[i];
+      if (tr.collected) continue;
+      const tdx = tr.x - nx;
+      const tdy = tr.y - ny;
+      if (tdx * tdx + tdy * tdy <= rSq + 0.016) {
+        tr.collected = true;
+        cleanedAny = true;
+        const wx = cx + tr.x * planetR;
+        const wy = cy + tr.y * planetR;
+        const val = (28 + state.luckLevel * 20) * mult;
+        addCoins(val, wx, wy, '#fbbf24', tr.emoji + ' +' + fmt(val));
+        spawnParticles(wx, wy, '#fbbf24', 12, '⭐');
+        playPop(true);
+        state.shake = 7;
+        rollRelicDiscovery(wx, wy);
+        if (isPlayer) vibrate(22);
+      }
+    }
+
+    if (cleanedAny) recalcProgress();
+    return cleanedAny;
+  }
+
+  function recalcProgress() {
+    let remaining = 0;
+    const total = state.dirtNodes.length;
+    for (let i = 0; i < total; i++) remaining += Math.max(0, state.dirtNodes[i].hp);
+    let pct = ((total - remaining) / total) * 100;
+
+    let oilLeft = 0;
+    for (let i = 0; i < state.oilBlobs.length; i++) if (!state.oilBlobs[i].clean) oilLeft++;
+    let monstersLeft = 0;
+    for (let i = 0; i < state.monsters.length; i++) if (state.monsters[i].alive) monstersLeft++;
+
+    if (pct >= 99.4 && oilLeft === 0 && monstersLeft === 0) {
+      for (let i = 0; i < total; i++) { state.dirtNodes[i].hp = 0; state.dirtNodes[i].clean = true; }
+      state.trashItems.forEach((t) => t.collected = true);
+      pct = 100;
+    } else if (pct >= 99.4) {
+      pct = 99.0;
+    }
+
+    state.cleanPercent = pct;
+    if (pct >= 100 && !state.won && !state.failed) triggerVictory();
+  }
+
+  function triggerVictory() {
+    state.won = true;
+    state.elapsedSec = (Date.now() - state.startTime) / 1000;
+    const bonus = Math.round(130 * getCurrentMult());
+    const starsEarned = Math.max(1, 2 + state.planetIndex + (state.difficulty === 'insane' ? 2 : (state.difficulty === 'hard' ? 1 : 0)));
+    state.coins += bonus;
+    state.stars += starsEarned;
+    state.totalPlanetsCleaned++;
+    saveProgress();
+    playVictory();
+    vibrate(40);
+
+    for (let i = 0; i < 45; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.random() * planetR * 0.9;
+      spawnParticles(cx + Math.cos(a) * d, cy + Math.sin(a) * d, ['#34d399', '#38bdf8', '#fbbf24', '#f472b6'][i % 4], 1, i % 3 === 0 ? '✨' : null);
+    }
+
+    const planet = getCurrentPlanet();
+    const nextPlanet = PLANETS[(state.planetIndex + 1) % PLANETS.length];
+    endModalBox.classList.remove('fail');
+    endEmoji.textContent = '✨' + planet.emoji + '✨';
+    endTitle.textContent = 'نظّفت ' + planet.name + ' بالكامل!';
+    endDesc.textContent = 'مكافأة الإتمام: +' + fmt(bonus) + ' عملة و +' + starsEarned + ' ⭐ نجوم مجرة! الكوكب القادم أكبر وأصعب!';
+    endTimeLbl.textContent = 'الوقت المستغرق';
+    endTime.textContent = fmtTime(state.elapsedSec);
+    endCoins.textContent = '🪙 ' + fmt(state.coins);
+    nextPlanetBtn.style.display = 'block';
+    nextPlanetBtn.textContent = 'انتقل إلى ' + nextPlanet.name + ' ' + nextPlanet.emoji;
+    endModal.classList.add('open');
+    updateUI();
+  }
+
+  function triggerFail() {
+    state.failed = true;
+    playFail();
+    vibrate(50);
+    endModalBox.classList.add('fail');
+    endEmoji.textContent = '⏰💨';
+    endTitle.textContent = 'انتهى الوقت!';
+    endDesc.textContent = 'وصلت إلى ' + Math.round(state.cleanPercent) + '% فقط. طوّر أدواتك وجرّب مرة أخرى!';
+    endTimeLbl.textContent = 'نسبة التنظيف';
+    endTime.textContent = Math.round(state.cleanPercent) + '%';
+    endCoins.textContent = '🪙 ' + fmt(state.coins);
+    nextPlanetBtn.style.display = 'none';
+    endModal.classList.add('open');
+    updateUI();
+  }
+
+  /* ---------- Upgrades ---------- */
+  function buyTool() {
+    if (state.toolLevel >= TOOLS.length - 1) return;
+    const next = TOOLS[state.toolLevel + 1];
+    if (state.coins < next.cost) return;
+    state.coins -= next.cost;
+    state.toolLevel++;
+    playUpgrade();
+    vibrate(20);
+    showToast('أداة جديدة: ' + next.name + ' ' + next.icon);
+    saveProgress();
+    spawnParticles(cx, cy, '#38bdf8', 16, next.icon);
+    updateUI();
+  }
+  function buyPower() {
+    const cost = getPowerCost();
+    if (state.coins < cost) return;
+    state.coins -= cost;
+    state.powerLevel++;
+    playUpgrade();
+    vibrate(14);
+    showToast('قوة التنظيف الآن: م ' + state.powerLevel);
+    saveProgress();
+    updateUI();
+  }
+  function buyBot() {
+    if (state.botLevel >= 6) return;
+    const cost = getBotCost();
+    if (state.coins < cost) return;
+    state.coins -= cost;
+    state.botLevel++;
+    syncBots();
+    playUpgrade();
+    vibrate(18);
+    showToast('انضم روبوت تنظيف جديد 🤖');
+    saveProgress();
+    updateUI();
+  }
+  function buyLuck() {
+    const cost = getLuckCost();
+    if (state.coins < cost) return;
+    state.coins -= cost;
+    state.luckLevel++;
+    playUpgrade();
+    vibrate(14);
+    showToast('ارتفع مغناطيس الكنوز والنيازك 💎');
+    saveProgress();
+    updateUI();
+  }
+
+  /* ---------- UI Sync ---------- */
+  function updateUI() {
+    coinsText.textContent = fmt(state.coins);
+    starsText.textContent = fmt(state.stars);
+    albumCount.textContent = getDiscoveredCount() + '/' + RELICS.length;
+    const planet = getCurrentPlanet();
+    planetBadge.textContent = planet.emoji + ' ' + planet.name + ' · م' + (state.planetIndex + 1);
+
+    const tool = TOOLS[state.toolLevel];
+    toolLabel.textContent = 'الأداة: ' + tool.name + ' ' + tool.icon;
+    progressPct.textContent = Math.round(state.cleanPercent) + '%';
+    progressFill.style.width = state.cleanPercent.toFixed(1) + '%';
+    sizeTag.textContent = 'الحجم: ' + getPlanetSizeName();
+    civTag.textContent = 'الحضارة: ' + getCivLabel(state.cleanPercent);
+
+    // Timer
+    if (state.mode === 'timed' && state.started) {
+      timerPill.style.display = 'inline-flex';
+      timerText.textContent = fmtTime(state.timeLeft);
+      timerPill.classList.toggle('urgent', state.timeLeft <= 20);
+    } else {
+      timerPill.style.display = 'none';
+    }
+
+    // Tank
+    const cap = getTankCapacity();
+    const tPct = Math.min(100, (state.tank / cap) * 100);
+    tankText.textContent = state.tank >= cap ? 'فرّغ الآن!' : ('الخزان ' + state.tank + '/' + cap);
+    tankFill.style.width = tPct.toFixed(0) + '%';
+    dumpBtn.disabled = state.tank <= 0;
+    dumpBtn.classList.toggle('full', state.tank >= cap);
+
+    // Skill
+    const sPct = Math.min(100, Math.round(state.skillCharge));
+    skillText.textContent = state.tornadoActive > 0
+      ? ('نشط ' + state.tornadoActive.toFixed(1) + 'ث')
+      : (sPct >= 100 ? 'أطلق الإعصار!' : ('إعصار ' + sPct + '%'));
+    skillFill.style.width = (state.tornadoActive > 0 ? (state.tornadoActive / 5.2) * 100 : sPct) + '%';
+    skillBtn.disabled = sPct < 100 || state.tornadoActive > 0;
+    skillBtn.classList.toggle('ready', sPct >= 100 && state.tornadoActive <= 0);
+
+    // Shop
+    if (state.toolLevel >= TOOLS.length - 1) {
+      upToolIcon.textContent = tool.icon;
+      upToolLvl.textContent = 'الأقصى';
+      upToolName.textContent = tool.name;
+      upToolSub.textContent = 'تم فتح الكل';
+      upToolCost.textContent = '✔ مكتمل';
+      upTool.disabled = true;
+      upTool.classList.remove('affordable');
+    } else {
+      const next = TOOLS[state.toolLevel + 1];
+      upToolIcon.textContent = next.icon;
+      upToolLvl.textContent = (state.toolLevel + 1) + '/' + TOOLS.length;
+      upToolName.textContent = next.name;
+      upToolSub.textContent = next.sub;
+      upToolCost.textContent = '🪙 ' + fmt(next.cost);
+      const can = state.coins >= next.cost;
+      upTool.disabled = !can;
+      upTool.classList.toggle('affordable', can);
+    }
+
+    const pCost = getPowerCost();
+    upPowerLvl.textContent = 'م ' + state.powerLevel;
+    upPowerCost.textContent = '🪙 ' + fmt(pCost);
+    upPower.disabled = state.coins < pCost;
+    upPower.classList.toggle('affordable', state.coins >= pCost);
+
+    upBotLvl.textContent = state.botLevel + '/6';
+    if (state.botLevel >= 6) {
+      upBotCost.textContent = '✔ الأقصى';
+      upBot.disabled = true;
+      upBot.classList.remove('affordable');
+    } else {
+      const bCost = getBotCost();
+      upBotCost.textContent = '🪙 ' + fmt(bCost);
+      upBot.disabled = state.coins < bCost;
+      upBot.classList.toggle('affordable', state.coins >= bCost);
+    }
+
+    const lCost = getLuckCost();
+    upLuckLvl.textContent = 'م ' + state.luckLevel;
+    upLuckCost.textContent = '🪙 ' + fmt(lCost);
+    upLuck.disabled = state.coins < lCost;
+    upLuck.classList.toggle('affordable', state.coins >= lCost);
+  }
+
+  /* ---------- Render Loop ---------- */
+  let lastTime = 0;
+  let rafId = null;
+
+  function draw(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+    lastTime = now;
+    const timeSec = now * 0.001;
+
+    // Timed mode countdown
+    if (state.started && !state.won && !state.failed && state.mode === 'timed') {
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        triggerFail();
+      }
+    }
+
+    // Combo & Fever badges
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) { state.combo = 0; comboBadge.classList.remove('show'); }
+      else if (state.combo >= 5) {
+        comboBadge.textContent = 'كومبو ×' + (1 + Math.floor(state.combo / 5) * 0.5).toFixed(1) + '!';
+        comboBadge.classList.add('show');
+      }
+    }
+    if (state.feverTimer > 0) {
+      state.feverTimer -= dt;
+      feverBadge.textContent = '☄️ مضاعف ×3 (' + Math.ceil(state.feverTimer) + 'ث)';
+      feverBadge.classList.add('show');
+      if (state.feverTimer <= 0) feverBadge.classList.remove('show');
+    }
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 22);
+    if (state.stormFlash > 0) state.stormFlash = Math.max(0, state.stormFlash - dt * 1.4);
+
+    // Space station orbit
+    state.stationAngle += dt * 0.25;
+    const stDist = planetR + 30;
+    state.stationPos.x = Math.min(viewW - 34, Math.max(34, cx + Math.cos(state.stationAngle) * stDist));
+    state.stationPos.y = Math.min(viewH - 72, Math.max(36, cy + Math.sin(state.stationAngle) * stDist));
+
+    // Active pointer scrubbing
+    if (state.pointer.active && state.started && !state.won && !state.failed) {
+      scrubAtScreen(state.pointer.x, state.pointer.y, 'player');
+    }
+
+    // Tornado Ultimate
+    if (state.tornadoActive > 0 && state.started && !state.won && !state.failed) {
+      state.tornadoActive -= dt;
+      state.tornadoAngle += dt * 8.5;
+      const tx = cx + Math.cos(state.tornadoAngle) * planetR * 0.45 * Math.sin(timeSec * 2.2);
+      const ty = cy + Math.sin(state.tornadoAngle) * planetR * 0.45;
+      scrubAtScreen(tx, ty, 'tornado', 0.42, 0.85);
+      scrubAtScreen(cx, cy, 'tornado', 0.3, 0.35);
+      if (Math.random() < 0.45) spawnParticles(tx, ty, '#67e8f9', 1, '🌪️');
+    }
+
+    // Dust Storm Hazard
+    if (state.started && !state.won && !state.failed) {
+      const diff = getDiff();
+      state.stormTimer -= dt;
+      if (state.stormTimer <= 3.2 && state.stormTimer > 0) {
+        stormBadge.textContent = '⚠️ عاصفة غبار خلال ' + Math.ceil(state.stormTimer) + ' ث!';
+        stormBadge.classList.add('show');
+      } else if (state.stormTimer <= 0) {
+        state.stormTimer = diff.stormInterval;
+        stormBadge.classList.remove('show');
+        state.stormFlash = 0.65;
+        state.shake = Math.min(10, state.shake + 6);
+        const sa = Math.random() * Math.PI * 2;
+        const sd = Math.random() * 0.55;
+        const scx = Math.cos(sa) * sd;
+        const scy = Math.sin(sa) * sd;
+        let dropped = 0;
+        for (let i = 0; i < state.dirtNodes.length && dropped < diff.stormDrop + state.planetIndex * 3; i++) {
+          const n = state.dirtNodes[i];
+          const dx = n.x - scx, dy = n.y - scy;
+          if (dx * dx + dy * dy <= 0.35 * 0.35) {
+            n.clean = false;
+            n.hp = Math.min(n.maxHp, n.hp + n.maxHp * 0.62);
+            dropped++;
+          }
+        }
+        if (dropped > 0) {
+          recalcProgress();
+          spawnParticles(cx + scx * planetR, cy + scy * planetR, '#78350f', 14, '💨');
+          showToast('عاصفة غبار! لوّثت جزءاً من الكوكب');
+        }
+      }
+    }
+
+    // Golden Meteor Spawner
+    if (state.started && !state.won && !state.failed) {
+      if (!state.meteor) {
+        state.meteorCooldown -= dt;
+        if (state.meteorCooldown <= 0) {
+          state.meteorCooldown = 18 + Math.random() * 8;
+          const fromLeft = Math.random() > 0.5;
+          const yStart = 55 + Math.random() * (viewH * 0.45);
+          state.meteor = {
+            x: fromLeft ? -30 : viewW + 30,
+            y: yStart,
+            vx: (fromLeft ? 1 : -1) * (120 + Math.random() * 45),
+            vy: (Math.random() - 0.5) * 40
+          };
+        }
+      } else {
+        state.meteor.x += state.meteor.vx * dt;
+        state.meteor.y += state.meteor.vy * dt;
+        if (Math.random() < 0.6) spawnParticles(state.meteor.x, state.meteor.y, '#fbbf24', 1);
+        if (state.meteor.x < -60 || state.meteor.x > viewW + 60) state.meteor = null;
+      }
+    }
+
+    // Monsters move & leave dirt trails
+    if (state.started && !state.won && !state.failed) {
+      for (let i = 0; i < state.monsters.length; i++) {
+        const m = state.monsters[i];
+        if (!m.alive) continue;
+        if (m.hitFlash > 0) m.hitFlash -= dt;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        const d = Math.hypot(m.x, m.y);
+        if (d > 0.78) {
+          const nx = m.x / d, ny = m.y / d;
+          m.vx -= nx * 0.55;
+          m.vy -= ny * 0.55;
+          m.x = nx * 0.78;
+          m.y = ny * 0.78;
+        }
+        m.trailTimer -= dt;
+        if (m.trailTimer <= 0) {
+          m.trailTimer = 2.4 + Math.random() * 1.6;
+          for (let j = 0; j < state.dirtNodes.length; j++) {
+            const n = state.dirtNodes[j];
+            if (Math.hypot(n.x - m.x, n.y - m.y) < 0.14) {
+              n.clean = false;
+              n.hp = Math.min(n.maxHp, n.hp + n.maxHp * 0.4);
+            }
+          }
+          recalcProgress();
+        }
+      }
+    }
+
+    // Autonomous bots
+    if (state.started && !state.won && !state.failed) {
+      for (let i = 0; i < state.bots.length; i++) {
+        const bot = state.bots[i];
+        bot.angle += bot.speed * dt;
+        bot.timer += dt;
+        const bx = cx + Math.cos(bot.angle) * planetR * bot.orbit;
+        const by = cy + Math.sin(bot.angle) * planetR * bot.orbit;
+        if (bot.timer >= 0.24) {
+          bot.timer = 0;
+          scrubAtScreen(bx, by, 'bot', 0.14, 0.28 + state.powerLevel * 0.06);
+        }
+      }
+    }
+
+    // Clear & Draw Stars
+    ctx.clearRect(0, 0, viewW, viewH);
+    for (let i = 0; i < state.stars.length; i++) {
+      const s = state.stars[i];
+      const alpha = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(timeSec * s.sp + s.tw));
+      ctx.fillStyle = `rgba(248, 250, 252, ${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const sx = state.shake ? (Math.random() - 0.5) * state.shake * 1.4 : 0;
+    const sy = state.shake ? (Math.random() - 0.5) * state.shake * 1.4 : 0;
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    const planet = getCurrentPlanet();
+
+    // Atmosphere glow
+    const glow = ctx.createRadialGradient(cx, cy, planetR * 0.82, cx, cy, planetR * 1.3);
+    glow.addColorStop(0, planet.atmo);
+    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, planetR * 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clip to planet
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, planetR, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Ocean base
+    const oceanGrad = ctx.createRadialGradient(cx - planetR * 0.32, cy - planetR * 0.32, planetR * 0.1, cx, cy, planetR * 1.1);
+    oceanGrad.addColorStop(0, planet.ocean);
+    oceanGrad.addColorStop(1, planet.oceanDeep);
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(cx - planetR, cy - planetR, planetR * 2, planetR * 2);
+
+    // Continents
+    for (let i = 0; i < state.continents.length; i++) {
+      const c = state.continents[i];
+      ctx.save();
+      ctx.translate(cx + c.x * planetR, cy + c.y * planetR);
+      ctx.rotate(c.rot);
+      ctx.fillStyle = i % 2 === 0 ? planet.land : planet.land2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, c.rx * planetR, c.ry * planetR, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Civilization growth
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const pNorm = state.cleanPercent / 100;
+    for (let i = 0; i < state.civSpots.length; i++) {
+      const cs = state.civSpots[i];
+      if (pNorm < cs.threshold) continue;
+      const sc = Math.min(1, (pNorm - cs.threshold) * 5);
+      const em = cs.kind === 'city' ? (pNorm > 0.72 ? '🏙️' : '🏠') : (cs.kind === 'forest' ? (pNorm > 0.45 ? '🌳' : planet.sprout) : '🏡');
+      ctx.font = `${Math.round(planetR * cs.size * sc)}px sans-serif`;
+      ctx.fillText(em, cx + cs.x * planetR, cy + cs.y * planetR);
+    }
+
+    // Hidden treasures shimmer
+    for (let i = 0; i < state.treasures.length; i++) {
+      const tr = state.treasures[i];
+      if (tr.collected) continue;
+      ctx.globalAlpha = 0.65;
+      ctx.font = `${Math.round(planetR * 0.13 * (0.85 + 0.2 * Math.sin(timeSec * 5 + i)))}px sans-serif`;
+      ctx.fillText(tr.emoji, cx + tr.x * planetR, cy + tr.y * planetR);
+      ctx.globalAlpha = 1;
+    }
+
+    // Dirt nodes
+    for (let i = 0; i < state.dirtNodes.length; i++) {
+      const node = state.dirtNodes[i];
+      if (node.clean || node.hp <= 0.02) continue;
+      const ratio = Math.min(1, node.hp / Math.max(0.01, node.maxHp));
+      const nr = node.r * planetR * (0.52 + 0.52 * ratio);
+      ctx.fillStyle = node.layer >= 3 ? '#291a10' : (node.tone ? planet.dirt : planet.dirt2);
+      ctx.globalAlpha = Math.min(0.98, 0.4 + 0.6 * ratio);
+      ctx.beginPath();
+      ctx.arc(cx + node.x * planetR, cy + node.y * planetR, nr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Oil blobs
+    for (let i = 0; i < state.oilBlobs.length; i++) {
+      const ob = state.oilBlobs[i];
+      if (ob.clean) continue;
+      const ratio = Math.max(0, ob.hp / ob.maxHp);
+      const or = ob.r * planetR * (0.62 + 0.38 * ratio);
+      const ox = cx + ob.x * planetR, oy = cy + ob.y * planetR;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
+      ctx.beginPath();
+      ctx.arc(ox, oy, or, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = `${Math.max(12, Math.round(or * 0.55))}px sans-serif`;
+      ctx.fillText('🛢️', ox, oy);
+    }
+
+    // Trash items
+    for (let i = 0; i < state.trashItems.length; i++) {
+      const item = state.trashItems[i];
+      if (item.collected) continue;
+      ctx.save();
+      ctx.translate(cx + item.x * planetR, cy + item.y * planetR);
+      ctx.rotate(item.rot);
+      ctx.font = `${Math.round(planetR * 0.125)}px sans-serif`;
+      ctx.fillText(item.emoji, 0, 0);
+      ctx.restore();
+    }
+
+    // Dust Monsters
+    for (let i = 0; i < state.monsters.length; i++) {
+      const m = state.monsters[i];
+      if (!m.alive) continue;
+      const mx = cx + m.x * planetR, my = cy + m.y * planetR;
+      const bounce = Math.sin(timeSec * 9 + i) * 3;
+      ctx.fillStyle = m.hitFlash > 0 ? '#ef4444' : 'rgba(88, 28, 135, 0.85)';
+      ctx.beginPath();
+      ctx.arc(mx, my + bounce, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '18px sans-serif';
+      ctx.fillText('👾', mx, my + bounce);
+      // mini hp bar
+      const hpPct = Math.max(0, m.hp / m.maxHp);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(mx - 12, my - 20 + bounce, 24, 4);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillRect(mx - 12, my - 20 + bounce, 24 * hpPct, 4);
+    }
+
+    // Sphere specular shading
+    const shade = ctx.createRadialGradient(cx - planetR * 0.36, cy - planetR * 0.36, planetR * 0.05, cx, cy, planetR);
+    shade.addColorStop(0, 'rgba(255,255,255,0.2)');
+    shade.addColorStop(0.55, 'rgba(255,255,255,0)');
+    shade.addColorStop(1, 'rgba(2,6,23,0.45)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(cx - planetR, cy - planetR, planetR * 2, planetR * 2);
+    ctx.restore();
+
+    // Rim stroke
+    ctx.strokeStyle = state.won ? 'rgba(52, 211, 153, 0.95)' : 'rgba(148, 163, 184, 0.38)';
+    ctx.lineWidth = state.won ? 4 : 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, planetR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Orbiting satellites as civilization grows
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < state.satellites.length; i++) {
+      const sat = state.satellites[i];
+      if (state.cleanPercent < sat.threshold) continue;
+      sat.angle += sat.speed * dt;
+      const sxp = cx + Math.cos(sat.angle) * planetR * sat.dist;
+      const syp = cy + Math.sin(sat.angle) * planetR * sat.dist;
+      ctx.font = '18px sans-serif';
+      ctx.fillText(sat.emoji, sxp, syp);
+    }
+
+    // Orbiting Space Station (clickable to dump tank!)
+    const tankFull = state.tank >= getTankCapacity();
+    ctx.save();
+    ctx.translate(state.stationPos.x, state.stationPos.y);
+    ctx.fillStyle = tankFull ? 'rgba(217, 119, 6, 0.92)' : 'rgba(15, 23, 42, 0.85)';
+    ctx.strokeStyle = tankFull ? '#fde047' : '#38bdf8';
+    ctx.lineWidth = tankFull ? 3 : 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, tankFull ? 21 : 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = tankFull ? '21px sans-serif' : '17px sans-serif';
+    ctx.fillText('🛸', 0, 1);
+    ctx.restore();
+
+    // Orbiting cleaning bots
+    for (let i = 0; i < state.bots.length; i++) {
+      const bot = state.bots[i];
+      const bx = cx + Math.cos(bot.angle) * planetR * bot.orbit;
+      const by = cy + Math.sin(bot.angle) * planetR * bot.orbit;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(bx, by, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '15px sans-serif';
+      ctx.fillText('🤖', bx, by + 1);
+    }
+
+    // Golden Meteor
+    if (state.meteor) {
+      ctx.save();
+      ctx.translate(state.meteor.x, state.meteor.y);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.32)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '28px sans-serif';
+      ctx.fillText('☄️', 0, 0);
+      ctx.restore();
+    }
+
+    // Tornado visual
+    if (state.tornadoActive > 0) {
+      const tx = cx + Math.cos(state.tornadoAngle) * planetR * 0.45 * Math.sin(timeSec * 2.2);
+      const ty = cy + Math.sin(state.tornadoAngle) * planetR * 0.45;
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(timeSec * 12);
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.8)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, planetR * 0.35, 0, Math.PI * 1.4);
+      ctx.stroke();
+      ctx.font = '38px sans-serif';
+      ctx.fillText('🌪️', 0, 0);
+      ctx.restore();
+    }
+
+    // Active tool cursor
+    if (state.pointer.active && state.started && !state.won && !state.failed) {
+      const tool = TOOLS[state.toolLevel];
+      const tr = tool.radius * planetR;
+      ctx.strokeStyle = tankFull ? 'rgba(251, 113, 133, 0.9)' : 'rgba(255, 255, 255, 0.78)';
+      ctx.fillStyle = tankFull ? 'rgba(251, 113, 133, 0.14)' : 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(state.pointer.x, state.pointer.y, tr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(state.pointer.x, state.pointer.y);
+      ctx.rotate(Math.sin(timeSec * 28) * 0.22);
+      ctx.font = `${Math.max(22, Math.min(42, tr * 0.9))}px sans-serif`;
+      ctx.fillText(tool.icon, 0, 0);
+      ctx.restore();
+    }
+
+    // Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 145 * dt;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      if (p.emoji) {
+        ctx.font = '15px sans-serif';
+        ctx.fillText(p.emoji, p.x, p.y);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * (p.life / p.maxLife), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating texts
+    for (let i = state.floats.length - 1; i >= 0; i--) {
+      const f = state.floats[i];
+      f.life -= dt;
+      if (f.life <= 0) { state.floats.splice(i, 1); continue; }
+      f.y += f.vy * dt;
+      ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.font = `900 ${f.size}px system-ui, sans-serif`;
+      ctx.strokeStyle = 'rgba(0,0,0,0.68)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
+    if (state.stormFlash > 0) {
+      ctx.fillStyle = `rgba(180, 83, 9, ${(state.stormFlash * 0.28).toFixed(2)})`;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+
+    ctx.restore();
+    if (now - state.lastSaveTs > 6000 && state.started) {
+      state.lastSaveTs = now;
+      saveProgress();
+    }
+    updateUI();
+    rafId = requestAnimationFrame(draw);
+  }
+
+  /* ---------- Pointer Input ---------- */
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!state.started || state.won || state.failed) return;
+    ensureAudio();
+    const p = getCanvasPos(e);
+
+    // 1. Check Golden Meteor tap!
+    if (state.meteor && Math.hypot(p.x - state.meteor.x, p.y - state.meteor.y) < 38) {
+      const bonus = Math.round((45 + state.luckLevel * 28) * getCurrentMult() * (1 + (state.perks.luckPerm || 0) * 0.25));
+      addCoins(bonus, state.meteor.x, state.meteor.y, '#fbbf24', '☄️ +' + fmt(bonus));
+      spawnParticles(state.meteor.x, state.meteor.y, '#fbbf24', 18, '⭐');
+      state.feverTimer = 12;
+      state.meteor = null;
+      playPop(true);
+      vibrate(25);
+      showToast('التقطت النيزك الذهبي! مضاعف ×3 لمدة 12 ثانية');
+      return;
+    }
+
+    // 2. Check Space Station tap (dump tank!)
+    if (state.tank > 0 && Math.hypot(p.x - state.stationPos.x, p.y - state.stationPos.y) < 34) {
+      dumpTank();
+      return;
+    }
+
+    canvas.setPointerCapture?.(e.pointerId);
+    state.pointer.active = true;
+    state.pointer.x = p.x;
+    state.pointer.y = p.y;
+    if (!state.hasInteracted) {
+      state.hasInteracted = true;
+      hintEl.classList.add('hidden');
+    }
+    scrubAtScreen(p.x, p.y, 'player');
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!state.pointer.active) return;
+    const p = getCanvasPos(e);
+    state.pointer.x = p.x;
+    state.pointer.y = p.y;
+  });
+
+  function stopPointer() { state.pointer.active = false; }
+  canvas.addEventListener('pointerup', stopPointer);
+  canvas.addEventListener('pointercancel', stopPointer);
+  canvas.addEventListener('pointerleave', stopPointer);
+
+  /* ---------- UI Event Listeners ---------- */
+  diffPills.querySelectorAll('.diff-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      diffPills.querySelectorAll('.diff-pill').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.difficulty = btn.dataset.diff || 'hard';
+      initPlanet();
+    });
+  });
+
+  modePills.querySelectorAll('.mode-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      modePills.querySelectorAll('.mode-pill').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode || 'classic';
+      initPlanet();
+    });
+  });
+
+  startBtn.addEventListener('click', () => {
+    ensureAudio();
+    state.started = true;
+    state.startTime = Date.now();
+    startOverlay.classList.add('hidden');
+    playPop(true);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+    if (soundEnabled) { ensureAudio(); playPop(false); }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    initPlanet();
+    showToast('تمت إعادة ضبط الكوكب');
+  });
+
+  dumpBtn.addEventListener('click', dumpTank);
+  skillBtn.addEventListener('click', activateTornado);
+
+  upTool.addEventListener('click', buyTool);
+  upPower.addEventListener('click', buyPower);
+  upBot.addEventListener('click', buyBot);
+  upLuck.addEventListener('click', buyLuck);
+
+  nextPlanetBtn.addEventListener('click', () => {
+    endModal.classList.remove('open');
+    state.planetIndex++;
+    initPlanet();
+    saveProgress();
+    showToast('كوكب أكبر وأصعب: ' + getCurrentPlanet().name + '!');
+  });
+
+  replayBtn.addEventListener('click', () => {
+    endModal.classList.remove('open');
+    initPlanet();
+  });
+
+  starsBtn.addEventListener('click', () => openHub('perks'));
+  albumBtn.addEventListener('click', () => openHub('album'));
+  tabAlbum.addEventListener('click', () => openHub('album'));
+  tabPerks.addEventListener('click', () => openHub('perks'));
+  closeHubBtn.addEventListener('click', () => hubModal.classList.remove('open'));
+  wipeSaveBtn.addEventListener('click', () => {
+    if (!state.wipeArmed) {
+      state.wipeArmed = true;
+      wipeSaveBtn.textContent = 'اضغط مرة أخرى لتأكيد المسح النهائي!';
+      return;
+    }
+    try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+    state.coins = 0;
+    state.stars = 0;
+    state.planetIndex = 0;
+    state.toolLevel = 0;
+    state.powerLevel = 1;
+    state.botLevel = 0;
+    state.luckLevel = 1;
+    state.totalPlanetsCleaned = 0;
+    state.album = {};
+    state.perks = { startTool: 0, tankMult: 0, powerPerm: 0, luckPerm: 0 };
+    state.wipeArmed = false;
+    hubModal.classList.remove('open');
+    initPlanet();
+    showToast('تم مسح الحفظ والبدء من الصفر');
+  });
+
+  window.addEventListener('resize', resize);
+
+  /* ---------- Boot ---------- */
+  window.onload = () => {
+    const loaded = loadProgress();
+    diffPills.querySelectorAll('.diff-pill').forEach((b) => {
+      b.classList.toggle('active', b.dataset.diff === state.difficulty);
+    });
+    modePills.querySelectorAll('.mode-pill').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mode === state.mode);
+    });
+    resize();
+    generateStars();
+    initPlanet();
+    if (loaded) showToast('تم استرجاع تقدمك المحفوظ ✓');
+    if (rafId) cancelAnimationFrame(rafId);
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(draw);
+  };
+})();
+</script>
+</body>
+</html>
