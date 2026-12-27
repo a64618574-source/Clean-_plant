@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="space" x2="0" y2="1"><stop stop-color="#071a46"/><stop offset="1" stop-color="#06102b"/></linearGradient>
+ <linearGradient id="earth" x2="0" y2="1"><stop stop-color="#66e9ff"/><stop offset="1" stop-color="#0874d8"/></linearGradient>
+ <linearGradient id="green" x2="0" y2="1"><stop stop-color="#a4ff36"/><stop offset="1" stop-color="#16a33a"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#space)"/>
+<g fill="#fff4bb"><circle cx="78" cy="90" r="5"/><circle cx="427" cy="88" r="4"/><circle cx="390" cy="170" r="3"/><circle cx="110" cy="220" r="3"/></g>
+<circle cx="282" cy="228" r="176" fill="#b8fbff" opacity=".95"/>
+<circle cx="282" cy="228" r="165" fill="url(#earth)"/>
+<path d="M157 126l43-27 35 12 12 29-22 20-3 34-36 12-27-25-31 1-14-26zM279 77l35 13 12 31-18 21 15 24-29 24-26-20-30 7-17-27 21-28-8-28zM352 185l50 9 22 36-24 28-41-7-23-29zM232 266l38-16 34 20-8 39-33 21-31-27zM121 234l42-12 19 30-15 31-37-4z" fill="#57d45c"/>
+<path d="M153 333c34 36 75 54 129 55 59 1 107-22 144-66" fill="none" stroke="#d9ffff" stroke-width="9" opacity=".5"/>
+<!-- friendly recycling robot -->
+<g stroke="#10182d" stroke-width="13" stroke-linejoin="round">
+ <path d="M76 277l-12 75 46 20 34-59" fill="#b7c7db"/>
+ <rect x="103" y="161" width="194" height="172" rx="67" fill="#eaf3ff"/>
+ <rect x="129" y="187" width="144" height="99" rx="42" fill="#10182d"/>
+ <path d="M160 236q18-27 36 0M218 236q18-27 36 0" fill="none" stroke="#32d9ff" stroke-width="12" stroke-linecap="round"/>
+ <path d="M159 306l-22 50 104 0-20-50" fill="#c9d8e9"/>
+ <path d="M281 224l68-47 24 29-64 72" fill="#eaf3ff"/>
+ <circle cx="371" cy="187" r="24" fill="#eaf3ff"/>
+ <path d="M111 316l-37 49 38 22 37-46" fill="#eaf3ff"/>
+</g>
+<path d="M177 316l18 14 18-14-7 24h-22z" fill="#20b84a"/>
+<g transform="translate(346 275)" stroke="#092d1b" stroke-width="10" stroke-linejoin="round">
+ <path d="M0 23h116l-12 123H13z" fill="url(#green)"/>
+ <path d="M-9 18h134v22H-9z" fill="#49db43"/>
+ <path d="M38 74l18-20 18 20-11 0 0 22H49V74z" fill="#f4fff0"/>
+ <path d="M30 104l-4 25 27-1-6-9 18-13-12-16-18 13z" fill="#f4fff0"/>
+ <path d="M82 104l21 14-13 22-5-10-21 0v-20h18z" fill="#f4fff0"/>
+</g>
+<path d="M92 430q164 34 329 0" fill="none" stroke="#69e83d" stroke-width="14" stroke-linecap="round"/>
+<text x="256" y="477" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="39" font-weight="900" letter-spacing="2" fill="#f5fbff" stroke="#10182d" stroke-width="8" paint-order="stroke">CLEAN PLANET</text>
+</svg>
