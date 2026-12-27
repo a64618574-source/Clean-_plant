@@ -25,6 +25,7 @@ jobs:
 
       - name: Extract Clean Planet project
         run: |
+          test -f clean_planet_apk_kit.zip || { echo "Missing clean_planet_apk_kit.zip"; exit 1; }
           unzip -o clean_planet_apk_kit.zip -d .
           rm -f clean_planet_apk_kit.zip
 
